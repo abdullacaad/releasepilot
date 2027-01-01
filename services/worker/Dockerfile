@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 API_URL=http://api:8000 SCENARIO=healthy
 RUN useradd --create-home --shell /usr/sbin/nologin appuser
 WORKDIR /app
