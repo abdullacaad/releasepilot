@@ -37,5 +37,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
       - run: helm package charts/releasepilot --destination dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: releasepilot-chart, path: "dist/*.tgz", if-no-files-found: error}
