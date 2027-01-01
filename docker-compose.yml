@@ -1,0 +1,85 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      RELEASEPILOT_DB: /data/releasepilot.db
+    volumes:
+      - api_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+  demo-stable:
+    build:
+      context: services/demo
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      DEMO_VERSION: v1
+      DEMO_ERROR_RATE: "0"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+  demo-canary:
+    build:
+      context: services/demo
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8000"
+    environment:
+      DEMO_VERSION: v2
+      DEMO_ERROR_RATE: "${DEMO_ERROR_RATE:-0}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+  worker:
+    build:
+      context: .
+      dockerfile: services/worker/Dockerfile
+    profiles: ["tools"]
+    environment:
+      API_URL: http://api:8000
+      SCENARIO: "${SCENARIO:-healthy}"
+    depends_on:
+      api:
+        condition: service_healthy
+  dashboard:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+    ports: ["8501:8501"]
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["9090:9090"]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    depends_on: [api, demo-stable, demo-canary]
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+volumes:
+  api_data:
+  grafana_data:

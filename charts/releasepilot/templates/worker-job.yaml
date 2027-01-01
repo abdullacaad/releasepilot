@@ -1,0 +1,31 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "releasepilot.fullname" . }}-worker
+  labels:
+    {{- include "releasepilot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        {{- include "releasepilot.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: worker
+          image: "{{ .Values.image.worker.repository }}:{{ .Values.image.worker.tag }}"
+          imagePullPolicy: {{ .Values.image.worker.pullPolicy }}
+          env:
+            - name: API_URL
+              value: "http://{{ include "releasepilot.fullname" . }}-api:{{ .Values.service.api.port }}"
+            - {name: SCENARIO, value: {{ .Values.worker.scenario | quote }}}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            {{- toYaml .Values.resources.worker | nindent 12 }}

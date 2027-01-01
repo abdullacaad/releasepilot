@@ -1,0 +1,6 @@
+apiVersion: v2
+name: releasepilot
+description: Local-first progressive delivery and canary analysis platform for Kubernetes.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

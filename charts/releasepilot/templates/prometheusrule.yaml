@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "releasepilot.fullname" . }}
+  labels:
+    {{- include "releasepilot.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: releasepilot.progressive-delivery
+      rules:
+        - alert: ReleasePilotRollback
+          expr: increase(releasepilot_decisions_total{action="ROLLBACK"}[5m]) > 0
+          labels: {severity: warning}
+          annotations: {summary: "ReleasePilot recorded a rollback decision"}
+        - alert: ReleasePilotHighHoldRate
+          expr: |
+            (sum(rate(releasepilot_decisions_total{action="HOLD"}[5m]))
+            / clamp_min(sum(rate(releasepilot_decisions_total[5m])), 0.001)) > 0.5
+          for: 5m
+          labels: {severity: warning}
+          annotations: {summary: "ReleasePilot HOLD decision rate is elevated"}
+        - alert: ReleasePilotDemoHigh5xxRatio
+          expr: |
+            (sum(rate(demo_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(demo_requests_total[5m])), 0.001)) > 0.01
+          for: 5m
+          labels: {severity: critical}
+          annotations: {summary: "Demo application 5xx ratio is elevated"}

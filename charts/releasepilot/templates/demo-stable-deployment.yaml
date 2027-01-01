@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "releasepilot.fullname" . }}-demo-stable
+  labels:
+    {{- include "releasepilot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: demo
+    track: stable
+    version: {{ .Values.canary.stableVersion | quote }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "releasepilot.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: demo
+      track: stable
+    version: {{ .Values.canary.stableVersion | quote }}
+  template:
+    metadata:
+      labels:
+        {{- include "releasepilot.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: demo
+        track: stable
+    version: {{ .Values.canary.stableVersion | quote }}
+    spec:
+      containers:
+        - name: demo
+          image: "{{ .Values.image.demo.repository }}:{{ .Values.image.demo.tag }}"
+          imagePullPolicy: {{ .Values.image.demo.pullPolicy }}
+          ports: [{name: http, containerPort: 8000, protocol: TCP}]
+          env:
+            - {name: DEMO_VERSION, value: {{ .Values.canary.stableVersion | quote }}}
+            - {name: DEMO_ERROR_RATE, value: "0"}
+          livenessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 10, periodSeconds: 15}
+          readinessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 5, periodSeconds: 10}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            {{- toYaml .Values.resources.demo | nindent 12 }}

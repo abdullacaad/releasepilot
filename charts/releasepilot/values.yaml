@@ -1,0 +1,22 @@
+replicaCount: 1
+nameOverride: ""
+fullnameOverride: ""
+image:
+  api: {repository: ghcr.io/abdullacaad/releasepilot-api, tag: latest, pullPolicy: IfNotPresent}
+  demo: {repository: ghcr.io/abdullacaad/releasepilot-demo, tag: latest, pullPolicy: IfNotPresent}
+  worker: {repository: ghcr.io/abdullacaad/releasepilot-worker, tag: latest, pullPolicy: IfNotPresent}
+canary:
+  weight: 5
+  stableVersion: v1
+  canaryVersion: v2
+  canaryErrorRate: "0"
+worker:
+  scenario: healthy
+service:
+  api: {type: ClusterIP, port: 8000, targetPort: 8000}
+  demo: {type: ClusterIP, port: 8000, targetPort: 8000}
+  demoCanary: {type: ClusterIP, port: 8000, targetPort: 8000}
+resources:
+  api: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 250m, memory: 256Mi}}
+  demo: {requests: {cpu: 25m, memory: 32Mi}, limits: {cpu: 200m, memory: 128Mi}}
+  worker: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 250m, memory: 256Mi}}

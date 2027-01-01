@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: "releasepilot-api"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+  - job_name: "demo-stable"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["demo-stable:8000"]
+  - job_name: "demo-canary"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["demo-canary:8000"]

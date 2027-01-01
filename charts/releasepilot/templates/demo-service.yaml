@@ -1,0 +1,37 @@
+# ReleasePilot records the desired canary weight as metadata.
+# Actual percentage traffic splitting must be implemented by an ingress/service-mesh layer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "releasepilot.fullname" . }}-demo
+  labels:
+    {{- include "releasepilot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: demo
+    track: stable
+  annotations:
+    releasepilot.io/canary-weight: {{ .Values.canary.weight | quote }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "releasepilot.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: demo
+    track: stable
+  ports: [{name: http, port: {{ .Values.service.demo.port }}, targetPort: {{ .Values.service.demo.targetPort }}, protocol: TCP}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "releasepilot.fullname" . }}-demo-canary
+  labels:
+    {{- include "releasepilot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: demo
+    track: canary
+  annotations:
+    releasepilot.io/canary-weight: {{ .Values.canary.weight | quote }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "releasepilot.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: demo
+    track: canary
+  ports: [{name: http, port: {{ .Values.service.demoCanary.port }}, targetPort: {{ .Values.service.demoCanary.targetPort }}, protocol: TCP}]
