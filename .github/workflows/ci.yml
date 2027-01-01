@@ -1,0 +1,54 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install fastapi uvicorn pydantic pytest httpx ruff pyyaml streamlit
+      - run: ruff check . --exclude .venv
+      - run: pytest -q
+  yaml-json:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - run: python scripts/check_yaml.py
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint charts/releasepilot
+      - run: helm template releasepilot charts/releasepilot --namespace releasepilot > /tmp/rendered.yaml && grep -q "kind: Deployment" /tmp/rendered.yaml
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: {context: ., file: services/api/Dockerfile, tags: releasepilot-api:ci, load: true, push: false}
+      - uses: docker/build-push-action@v6
+        with: {context: ., file: services/worker/Dockerfile, tags: releasepilot-worker:ci, load: true, push: false}
+      - uses: docker/build-push-action@v6
+        with: {context: services/demo, file: services/demo/Dockerfile, tags: releasepilot-demo:ci, load: true, push: false}
+      - uses: aquasecurity/trivy-action@v0.35.0
+        with: {image-ref: releasepilot-api:ci, severity: HIGH,CRITICAL, exit-code: "0", format: table}
+  summary:
+    runs-on: ubuntu-latest
+    needs: [python, yaml-json, helm, docker]
+    if: always()
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
