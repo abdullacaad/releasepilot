@@ -24,14 +24,35 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pyyaml
-      - run: python scripts/check_yaml.py
+      - name: Parse YAML and JSON
+        run: |
+          python - <<'EOF'
+          import json, sys
+          from pathlib import Path
+          import yaml
+          files = [Path("docker-compose.yml"), Path("observability/prometheus.yml")]
+          files += list(Path("observability").glob("**/*.yml"))
+          files += list(Path("k8s").glob("*.yaml"))
+          files += [Path("charts/releasepilot/Chart.yaml"), Path("charts/releasepilot/values.yaml")]
+          failed = False
+          for p in sorted(set(files)):
+              try:
+                  list(yaml.safe_load_all(p.read_text())); print("OK", p)
+              except Exception as e:
+                  print("FAIL", p, e); failed = True
+          for p in Path("observability").glob("**/*.json"):
+              json.loads(p.read_text()); print("OK", p)
+          sys.exit(1 if failed else 0)
+          EOF
   helm:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
       - run: helm lint charts/releasepilot
-      - run: helm template releasepilot charts/releasepilot --namespace releasepilot > /tmp/rendered.yaml && grep -q "kind: Deployment" /tmp/rendered.yaml
+      - run: |
+          helm template releasepilot charts/releasepilot --namespace releasepilot > /tmp/rendered.yaml
+          grep -q "kind: Deployment" /tmp/rendered.yaml
   docker:
     runs-on: ubuntu-latest
     steps:
