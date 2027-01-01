@@ -23,7 +23,7 @@ jobs:
       - id: image
         env: {OWNER: "${{ github.repository_owner }}", NAME: "${{ matrix.name }}"}
         run: echo "ref=ghcr.io/${OWNER,,}/releasepilot-${NAME}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
