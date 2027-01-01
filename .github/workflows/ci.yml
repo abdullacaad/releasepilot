@@ -64,7 +64,7 @@ jobs:
         with: {context: ., file: services/worker/Dockerfile, tags: releasepilot-worker:ci, load: true, push: false}
       - uses: docker/build-push-action@v6
         with: {context: services/demo, file: services/demo/Dockerfile, tags: releasepilot-demo:ci, load: true, push: false}
-      - uses: aquasecurity/trivy-action@v0.35.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with: {image-ref: releasepilot-api:ci, severity: HIGH,CRITICAL, exit-code: "0", format: table}
   summary:
     runs-on: ubuntu-latest
