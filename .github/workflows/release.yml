@@ -1,0 +1,41 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: api, context: ., file: services/api/Dockerfile}
+          - {name: worker, context: ., file: services/worker/Dockerfile}
+          - {name: demo, context: services/demo, file: services/demo/Dockerfile}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - id: image
+        env: {OWNER: "${{ github.repository_owner }}", NAME: "${{ matrix.name }}"}
+        run: echo "ref=ghcr.io/${OWNER,,}/releasepilot-${NAME}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ${{ steps.image.outputs.ref }}:${{ github.ref_name }}
+            ${{ steps.image.outputs.ref }}:latest
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm package charts/releasepilot --destination dist
+      - uses: actions/upload-artifact@v4
+        with: {name: releasepilot-chart, path: "dist/*.tgz", if-no-files-found: error}
